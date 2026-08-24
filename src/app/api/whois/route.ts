@@ -5,9 +5,10 @@ export async function GET(request: NextRequest) {
   const domain = searchParams.get('domain')?.replace(/^https?:\/\//, '').replace(/\/.*$/, '') || 'github.com';
 
   try {
-    // Query RDAP REST API
+    // Query RDAP REST API with 2s timeout
     const rdapRes = await fetch(`https://rdap.org/domain/${encodeURIComponent(domain)}`, {
       next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(2000),
     });
 
     if (rdapRes.ok) {
