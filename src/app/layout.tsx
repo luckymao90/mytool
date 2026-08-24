@@ -26,7 +26,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <body className="bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary min-h-screen flex flex-col">
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
           <Navbar />
           <CommandPalette />
           <main className="flex-1 flex flex-col">{children}</main>
