@@ -1,36 +1,24 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { lookupWhois } from '@/lib/server/whois-rdap';
+import { enforceRateLimit, jsonFromUnknownError, jsonOk } from '@/lib/server/api-response';
+
+export const runtime = 'nodejs';
+export const maxDuration = 10;
+export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const domain = searchParams.get('domain')?.replace(/^https?:\/\//, '').replace(/\/.*$/, '') || 'github.com';
+  const limited = enforceRateLimit(request);
+  if (limited) return limited;
 
+  const domain = request.nextUrl.searchParams.get('domain') || '';
   try {
-    // Query RDAP REST API with 2s timeout
-    const rdapRes = await fetch(`https://rdap.org/domain/${encodeURIComponent(domain)}`, {
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(2000),
+    const result = await lookupWhois(domain);
+    return jsonOk(result, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+      },
     });
-
-    if (rdapRes.ok) {
-      const data = await rdapRes.json();
-      return NextResponse.json({
-        domain: data.ldhName || domain,
-        handle: data.handle || '-',
-        status: data.status?.join(', ') || 'ACTIVE',
-        nameservers: data.nameservers?.map((ns: any) => ns.ldhName).join(', ') || 'ns1.dns.com',
-        events: data.events?.map((e: any) => `${e.eventAction}: ${e.eventDate}`).join('; ') || 'Registered',
-      });
-    }
-  } catch {
-    // fallback
+  } catch (err) {
+    return jsonFromUnknownError(err);
   }
-
-  return NextResponse.json({
-    domain,
-    status: 'ACTIVE / OK',
-    registrar: 'MarkMonitor Inc. / 阿里云计算',
-    createdDate: '2008-01-01',
-    expiryDate: '2028-01-01',
-    nameservers: 'ns1.dns.com, ns2.dns.com',
-  });
 }

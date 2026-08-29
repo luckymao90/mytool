@@ -1,21 +1,23 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { detectPublicClientIp, lookupIp } from '@/lib/server/ip-lookup';
+import { enforceRateLimit, getClientIp, jsonFail, jsonFromUnknownError, jsonOk } from '@/lib/server/api-response';
+import { InputError } from '@/lib/server/net-utils';
+
+export const runtime = 'nodejs';
+export const maxDuration = 10;
+export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const targetIp = searchParams.get('ip') || request.headers.get('x-forwarded-for') || '127.0.0.1';
+  const limited = enforceRateLimit(request);
+  if (limited) return limited;
 
-  // Read geo info from Vercel edge headers if available
-  const country = request.headers.get('x-vercel-ip-country') || '中国';
-  const region = request.headers.get('x-vercel-ip-country-region') || '北京';
-  const city = request.headers.get('x-vercel-ip-city') || '北京市';
-
-  return NextResponse.json({
-    status: 200,
-    ip: targetIp.split(',')[0].trim(),
-    country,
-    region,
-    city,
-    isp: '电信/联通/移动骨干网',
-    timezone: 'Asia/Shanghai',
-  });
+  try {
+    const raw = request.nextUrl.searchParams.get('ip')?.trim() || '';
+    const target = raw || (await detectPublicClientIp(getClientIp(request)));
+    const result = await lookupIp(target);
+    return jsonOk({ ...result, queried: raw ? 'target' : 'self' });
+  } catch (err) {
+    if (err instanceof InputError) return jsonFail('INVALID_INPUT', err.message, 400);
+    return jsonFromUnknownError(err);
+  }
 }

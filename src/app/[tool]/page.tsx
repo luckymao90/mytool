@@ -15,6 +15,9 @@ import { DiffViewer } from '@/components/tools/DiffViewer';
 import { UnitConverterMatrix } from '@/components/tools/UnitConverterMatrix';
 import { ReferenceTableView } from '@/components/tools/ReferenceTableView';
 import { NetworkDiagnosticTool } from '@/components/tools/NetworkDiagnosticTool';
+import { WhoisTool } from '@/components/tools/WhoisTool';
+import { WechatCheckTool } from '@/components/tools/WechatCheckTool';
+import { ArticleScraperTool } from '@/components/tools/ArticleScraperTool';
 import { RegexTester } from '@/components/tools/RegexTester';
 import { QrBarcodeGenerator } from '@/components/tools/QrBarcodeGenerator';
 import { ImageBase64Tool } from '@/components/tools/ImageBase64Tool';
@@ -122,6 +125,12 @@ export default async function ToolPage({ params }: PageProps) {
         return <SpecialTextEffects />;
       case 'random':
         return <RandomGenerator />;
+      case 'whois':
+        return <WhoisTool />;
+      case 'checkweixin':
+        return <WechatCheckTool />;
+      case 'caiji':
+        return <ArticleScraperTool />;
     }
 
     if (UNIT_CATEGORIES[tool.id]) {
@@ -133,14 +142,11 @@ export default async function ToolPage({ params }: PageProps) {
     if (
       [
         'ip',
-        'whois',
         'websocket',
-        'checkweixin',
         'chameta',
         'checkkeyword',
         'gzip',
         'webstatus',
-        'caiji',
         'checkurl',
         'chaicp',
       ].includes(tool.id)

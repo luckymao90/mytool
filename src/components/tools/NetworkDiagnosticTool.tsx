@@ -9,8 +9,8 @@ interface NetworkDiagnosticToolProps {
 }
 
 export function NetworkDiagnosticTool({ toolId }: NetworkDiagnosticToolProps) {
-  const [url, setUrl] = useState('https://github.com');
-  const [ip, setIp] = useState('8.8.8.8');
+  const [url, setUrl] = useState('https://example.com');
+  const [ip, setIp] = useState('');
   const [wsUrl, setWsUrl] = useState('wss://echo.websocket.org');
   const [wsMessages, setWsMessages] = useState<string[]>([]);
   const [wsInput, setWsInput] = useState('Hello WebSocket 2026');
@@ -28,17 +28,16 @@ export function NetworkDiagnosticTool({ toolId }: NetworkDiagnosticToolProps) {
 
   const handleLookupIP = async () => {
     setLoading(true);
+    setResult(null);
     try {
-      const res = await fetch(`/api/ip?ip=${encodeURIComponent(ip)}`);
+      const qs = ip.trim() ? `?ip=${encodeURIComponent(ip.trim())}` : '';
+      const res = await fetch(`/api/ip${qs}`);
       const data = await res.json();
       setResult(data);
-    } catch {
+    } catch (err) {
       setResult({
-        ip: ip || '127.0.0.1',
-        country: '中国',
-        region: '北京',
-        city: '北京市',
-        isp: '中国电信',
+        ok: false,
+        message: err instanceof Error ? err.message : '查询失败',
       });
     } finally {
       setLoading(false);
@@ -47,29 +46,15 @@ export function NetworkDiagnosticTool({ toolId }: NetworkDiagnosticToolProps) {
 
   const handleDiagnose = async () => {
     setLoading(true);
+    setResult(null);
     try {
-      if (toolId === 'whois') {
-        const res = await fetch(`/api/whois?domain=${encodeURIComponent(url)}`);
-        const data = await res.json();
-        setResult(data);
-      } else if (toolId === 'checkweixin') {
-        const res = await fetch(`/api/wechat-check?url=${encodeURIComponent(url)}`);
-        const data = await res.json();
-        setResult(data);
-      } else {
-        const res = await fetch(`/api/seo-meta?url=${encodeURIComponent(url)}`);
-        const data = await res.json();
-        setResult(data);
-      }
-    } catch {
+      const res = await fetch(`/api/seo-meta?url=${encodeURIComponent(url)}`);
+      const data = await res.json();
+      setResult(data);
+    } catch (err) {
       setResult({
-        status: 200,
-        title: '示例网页标题 - DevTools',
-        description: '页面 Meta 描述示例',
-        keywords: '开发, 工具, Next.js',
-        gzip: true,
-        gzipRatio: '68.5%',
-        wechatBlocked: false,
+        ok: false,
+        message: err instanceof Error ? err.message : '诊断失败',
       });
     } finally {
       setLoading(false);
@@ -177,7 +162,7 @@ export function NetworkDiagnosticTool({ toolId }: NetworkDiagnosticToolProps) {
           type="text"
           value={toolId === 'ip' ? ip : url}
           onChange={(e) => (toolId === 'ip' ? setIp(e.target.value) : setUrl(e.target.value))}
-          placeholder={toolId === 'ip' ? '输入要查询的 IP 地址 (例如: 8.8.8.8)' : '输入要诊断的网址 (例如: https://example.com)'}
+          placeholder={toolId === 'ip' ? '输入 IP / 域名，留空则查询本机公网 IP' : '输入要诊断的网址 (例如: https://example.com)'}
           className="flex-1 w-full px-4 py-2.5 rounded-xl bg-muted/40 border border-border font-mono text-sm text-foreground focus:outline-none focus:border-primary"
         />
         <button
@@ -189,26 +174,73 @@ export function NetworkDiagnosticTool({ toolId }: NetworkDiagnosticToolProps) {
         </button>
       </div>
 
-      {/* Result Metrics */}
-      {result && (
+      {result && result.ok === false && (
+        <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-sm text-rose-600 dark:text-rose-400">
+          {result.message || '查询失败'}
+        </div>
+      )}
+
+      {result && result.ok !== false && (
         <div className="p-6 rounded-2xl bg-card border border-border shadow-sm flex flex-col gap-4">
           <div className="flex items-center justify-between pb-3 border-b border-border/40">
             <span className="text-sm font-semibold text-foreground">诊断分析结果</span>
             <CopyButton text={JSON.stringify(result, null, 2)} label="复制结果" />
           </div>
 
+          {result.isPrivate && (
+            <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-400">
+              该地址为私网或保留地址，没有公网归属地。
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {Object.entries(result).map(([k, v]) => (
-              <div key={k} className="p-4 rounded-xl bg-muted/30 border border-border/40 flex flex-col gap-1">
-                <span className="text-xs text-muted-foreground font-medium uppercase">{k}</span>
-                <span className="text-sm font-bold font-mono text-foreground break-all">
-                  {typeof v === 'boolean' ? (v ? '是 / 正常' : '否 / 异常') : String(v)}
-                </span>
-              </div>
-            ))}
+            {Object.entries(result)
+              .filter(([k]) => k !== 'ok' && k !== 'message')
+              .map(([k, v]) => (
+                <div key={k} className="p-4 rounded-xl bg-muted/30 border border-border/40 flex flex-col gap-1">
+                  <span className="text-xs text-muted-foreground font-medium">{IP_LABELS[k] || k}</span>
+                  <span className="text-sm font-bold font-mono text-foreground break-all">
+                    {typeof v === 'boolean' ? (v ? '是' : '否') : String(v ?? '—')}
+                  </span>
+                </div>
+              ))}
           </div>
         </div>
       )}
     </div>
   );
 }
+
+const IP_LABELS: Record<string, string> = {
+  ip: 'IP 地址',
+  version: '协议版本',
+  isPrivate: '私网地址',
+  country: '国家/地区',
+  province: '省份',
+  city: '城市',
+  isp: '运营商',
+  countryCode: '国家代码',
+  timezone: '时区',
+  lat: '纬度',
+  lon: '经度',
+  asn: 'ASN',
+  source: '数据源',
+  resolvedFrom: '解析自域名',
+  queriedAt: '查询时间',
+  queried: '查询对象',
+  status: 'HTTP 状态',
+  title: '标题',
+  titleLength: '标题长度',
+  description: 'Description',
+  descriptionLength: '描述长度',
+  keywords: 'Keywords',
+  canonical: 'Canonical',
+  ogTitle: 'OG Title',
+  ogDescription: 'OG Description',
+  h1: 'H1',
+  contentType: 'Content-Type',
+  server: 'Server',
+  contentLengthBytes: '响应体积',
+  finalUrl: '最终 URL',
+  url: '请求 URL',
+};
