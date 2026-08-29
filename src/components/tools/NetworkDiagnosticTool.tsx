@@ -162,7 +162,13 @@ export function NetworkDiagnosticTool({ toolId }: NetworkDiagnosticToolProps) {
           type="text"
           value={toolId === 'ip' ? ip : url}
           onChange={(e) => (toolId === 'ip' ? setIp(e.target.value) : setUrl(e.target.value))}
-          placeholder={toolId === 'ip' ? '输入 IP / 域名，留空则查询本机公网 IP' : '输入要诊断的网址 (例如: https://example.com)'}
+          placeholder={
+            toolId === 'ip'
+              ? '输入 IP / 域名，留空则查询本机公网 IP'
+              : toolId === 'webstatus'
+                ? '输入网址，查询 HTTP 状态码 (例如: https://example.com)'
+                : '输入要诊断的网址 (例如: https://example.com)'
+          }
           className="flex-1 w-full px-4 py-2.5 rounded-xl bg-muted/40 border border-border font-mono text-sm text-foreground focus:outline-none focus:border-primary"
         />
         <button
@@ -170,7 +176,7 @@ export function NetworkDiagnosticTool({ toolId }: NetworkDiagnosticToolProps) {
           disabled={loading}
           className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 disabled:opacity-50 transition-all shadow-sm"
         >
-          {loading ? '正在诊断...' : '立即查询'}
+          {loading ? '正在诊断...' : toolId === 'webstatus' ? '查询状态码' : '立即查询'}
         </button>
       </div>
 
@@ -183,9 +189,23 @@ export function NetworkDiagnosticTool({ toolId }: NetworkDiagnosticToolProps) {
       {result && result.ok !== false && (
         <div className="p-6 rounded-2xl bg-card border border-border shadow-sm flex flex-col gap-4">
           <div className="flex items-center justify-between pb-3 border-b border-border/40">
-            <span className="text-sm font-semibold text-foreground">诊断分析结果</span>
+            <span className="text-sm font-semibold text-foreground">
+              {toolId === 'webstatus' ? 'HTTP 状态' : '诊断分析结果'}
+            </span>
             <CopyButton text={JSON.stringify(result, null, 2)} label="复制结果" />
           </div>
+
+          {toolId === 'webstatus' && result.status != null && (
+            <div className="p-5 rounded-xl bg-muted/30 border border-border/40 flex flex-col gap-1">
+              <span className="text-xs text-muted-foreground font-medium">状态码</span>
+              <span className="text-4xl font-mono font-extrabold text-primary tracking-tight">
+                HTTP {String(result.status)}
+              </span>
+              {result.finalUrl && (
+                <span className="text-xs font-mono text-muted-foreground break-all">{String(result.finalUrl)}</span>
+              )}
+            </div>
+          )}
 
           {result.isPrivate && (
             <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-400">

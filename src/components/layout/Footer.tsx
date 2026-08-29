@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { CATEGORIES } from '@/config/categories.config';
+import { VISIBLE_TOOLS } from '@/config/tools.config';
 import { ShieldCheck, Zap, Sparkles, Heart } from 'lucide-react';
 
 export function Footer() {
@@ -34,7 +35,7 @@ export function Footer() {
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <div className="font-semibold text-sm">160+ 全能工具库</div>
+              <div className="font-semibold text-sm">{VISIBLE_TOOLS.length} 款全能工具库</div>
               <div className="text-xs text-muted-foreground">覆盖开发、编码、排版、换算全场景</div>
             </div>
           </div>

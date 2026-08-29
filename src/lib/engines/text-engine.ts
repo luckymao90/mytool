@@ -5,9 +5,11 @@ import * as OpenCC from 'opencc-js';
 // Text Diff
 export function computeDiff(text1: string, text2: string) {
   const dmp = new diff_match_patch();
-  const diffs = dmp.diff_main(text1, text2);
+  const a = dmp.diff_linesToChars_(text1, text2);
+  const diffs = dmp.diff_main(a.chars1, a.chars2, false);
+  dmp.diff_charsToLines_(diffs, a.lineArray);
   dmp.diff_cleanupSemantic(diffs);
-  return diffs; // Array of [type, text] where type: -1=del, 0=equal, 1=add
+  return diffs;
 }
 
 // Pinyin
@@ -133,33 +135,54 @@ export function halfToFull(str: string): string {
 
 // RMB Capitalization
 export function rmbToCapital(n: number | string): string {
-  const fraction = ['角', '分'];
   const digit = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+  const raw = String(n).trim().replace(/,/g, '');
+  if (!raw || Number.isNaN(Number(raw))) return '无效金额';
+
+  const negative = raw.startsWith('-');
+  const abs = negative ? raw.slice(1) : raw;
+  const [intPartRaw, fracRaw = ''] = abs.split('.');
+  const fracDigits = (fracRaw + '00').slice(0, 2);
+  const roundUp = fracRaw.length > 2 && Number(fracRaw[2]) >= 5;
+  let fen = Number(fracDigits) + (roundUp ? 1 : 0);
+  let integerPart = Number(intPartRaw || '0');
+  if (fen >= 100) {
+    integerPart += 1;
+    fen -= 100;
+  }
+
+  const jiao = Math.floor(fen / 10);
+  const fenDigit = fen % 10;
+  let fraction = '';
+  if (jiao === 0 && fenDigit === 0) {
+    fraction = '整';
+  } else {
+    if (jiao > 0) fraction += digit[jiao] + '角';
+    else if (fenDigit > 0 && integerPart > 0) fraction += '零';
+    if (fenDigit > 0) fraction += digit[fenDigit] + '分';
+  }
+
+  const head = negative ? '负' : '';
+  if (integerPart === 0) {
+    if (fraction === '整') return head + '零元整';
+    return head + '零元' + fraction;
+  }
+
   const unit = [
     ['元', '万', '亿'],
     ['', '拾', '佰', '仟'],
   ];
-
-  const num = Math.abs(Number(n));
-  if (isNaN(num)) return '无效金额';
-
-  let head = num < 0 ? '欠' : '';
-  let s = '';
-
-  for (let i = 0; i < fraction.length; i++) {
-    s += (digit[Math.floor(num * 10 * Math.pow(10, i)) % 10] + fraction[i]).replace(/零./, '');
-  }
-  s = s || '整';
-  let integerPart = Math.floor(num);
-
-  for (let i = 0; i < unit[0].length && integerPart > 0; i++) {
+  let s = fraction;
+  let nInt = integerPart;
+  for (let i = 0; i < unit[0].length && nInt > 0; i++) {
     let p = '';
-    for (let j = 0; j < unit[1].length && integerPart > 0; j++) {
-      p = digit[integerPart % 10] + unit[1][j] + p;
-      integerPart = Math.floor(integerPart / 10);
+    for (let j = 0; j < unit[1].length && nInt > 0; j++) {
+      p = digit[nInt % 10] + unit[1][j] + p;
+      nInt = Math.floor(nInt / 10);
     }
     s = p.replace(/(零.)*零$/, '').replace(/^$/, '零') + unit[0][i] + s;
   }
+
   return (
     head +
     s
@@ -257,7 +280,6 @@ export function verticalText(text: string, colHeight = 10): string {
   }
   if (col.length) cols.push(col);
 
-  // Right-to-left layout
   cols.reverse();
   const rows: string[] = [];
   for (let r = 0; r < colHeight; r++) {
@@ -268,4 +290,106 @@ export function verticalText(text: string, colHeight = 10): string {
     rows.push(row);
   }
   return rows.join('\n');
+}
+
+export function zipString(text: string, mode: 'all' | 'spaces' | 'blank-lines' = 'spaces'): string {
+  if (mode === 'all') return text.replace(/\s+/g, '');
+  if (mode === 'blank-lines') return text.replace(/\n{2,}/g, '\n').trim();
+  return text.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
+}
+
+export function nativeToUnicode(text: string): string {
+  return Array.from(text)
+    .map((ch) => {
+      const code = ch.codePointAt(0) || 0;
+      return code > 127 ? '\\u' + code.toString(16).padStart(4, '0') : ch;
+    })
+    .join('');
+}
+
+export function unicodeToNative(text: string): string {
+  return text.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+export function describeKeyCodes(text: string): string {
+  if (!text) return '';
+  return Array.from(text)
+    .map((ch) => {
+      const code = ch.codePointAt(0) || 0;
+      const visible = ch === '\n' ? '\\n' : ch === '\t' ? '\\t' : ch === ' ' ? 'Space' : ch;
+      return `${visible.padEnd(6)} charCode=${code}  keyCode=${code}  U+${code.toString(16).toUpperCase().padStart(4, '0')}`;
+    })
+    .join('\n');
+}
+
+export function urlEncode(text: string): string {
+  return encodeURIComponent(text);
+}
+
+export function urlDecode(text: string): string {
+  try {
+    return decodeURIComponent(text.replace(/\+/g, '%20'));
+  } catch {
+    return text;
+  }
+}
+
+export function jsEscape(text: string): string {
+  return text.replace(/[^\w@*+\-./]/g, (c) => {
+    const code = c.charCodeAt(0);
+    return code < 256
+      ? '%' + code.toString(16).toUpperCase().padStart(2, '0')
+      : '%u' + code.toString(16).toUpperCase().padStart(4, '0');
+  });
+}
+
+export function jsUnescape(text: string): string {
+  return text.replace(/%u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16))).replace(/%([0-9a-fA-F]{2})/g, (_, hex) =>
+    String.fromCharCode(parseInt(hex, 16))
+  );
+}
+
+export function utf8ToHex(text: string): string {
+  return Array.from(new TextEncoder().encode(text))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join(' ');
+}
+
+export function hexToUtf8(hex: string): string {
+  const bytes = hex
+    .trim()
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map((x) => parseInt(x.replace(/^0x/i, ''), 16));
+  if (bytes.some((b) => Number.isNaN(b))) return '无效的十六进制字节';
+  return new TextDecoder().decode(Uint8Array.from(bytes));
+}
+
+export function unicodeDump(text: string): string {
+  return Array.from(text)
+    .map((ch) => {
+      const code = ch.codePointAt(0) || 0;
+      return `${ch}  U+${code.toString(16).toUpperCase().padStart(4, '0')}  ${code}`;
+    })
+    .join('\n');
+}
+
+export function asciiEncode(text: string): string {
+  return Array.from(text)
+    .map((ch) => String(ch.charCodeAt(0)))
+    .join(' ');
+}
+
+export function asciiDecode(text: string): string {
+  return text
+    .trim()
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map((n) => String.fromCharCode(Number(n)))
+    .join('');
+}
+
+export function replaceAllText(text: string, find: string, replace: string): string {
+  if (!find) return text;
+  return text.split(find).join(replace);
 }

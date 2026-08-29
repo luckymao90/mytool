@@ -7,7 +7,7 @@ import { Sparkles, Code2, Check, AlertCircle } from 'lucide-react';
 
 export function RegexTester() {
   const [pattern, setPattern] = useState('^1[3-9]\\d{9}$');
-  const [flags, setFlags] = useState('g');
+  const [flags, setFlags] = useState('gm');
   const [testText, setTestText] = useState('13800138000\n18812345678\n12345678901\nabcdefg');
   const [codeLang, setCodeLang] = useState<'javascript' | 'python' | 'golang' | 'java' | 'php' | 'csharp'>('javascript');
 

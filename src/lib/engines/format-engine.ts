@@ -85,15 +85,15 @@ export function minifyCSS(css: string): string {
 export function formatCode(code: string, language: string): string {
   let indent = 0;
   const tab = '  ';
-  const lines = code.split('\n');
+  const expanded = code
+    .replace(/([{};])/g, '$1\n')
+    .replace(/\n+/g, '\n');
+  const lines = expanded.split('\n');
   const result: string[] = [];
 
   for (let line of lines) {
     line = line.trim();
-    if (!line) {
-      result.push('');
-      continue;
-    }
+    if (!line) continue;
     if (line.startsWith('}') || line.startsWith(']') || line.startsWith(')')) {
       indent = Math.max(0, indent - 1);
     }
@@ -103,6 +103,88 @@ export function formatCode(code: string, language: string): string {
     }
   }
   return result.join('\n');
+}
+
+export function minifyJS(code: string): string {
+  return code
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{};,:()\[\]])\s*/g, '$1')
+    .trim();
+}
+
+export function formatXML(xml: string): string {
+  return formatHTML(xml);
+}
+
+export function minifyXML(xml: string): string {
+  return minifyHTML(xml);
+}
+
+export function jsEvalEncode(code: string): string {
+  return `eval(unescape("${jsEscapeCompat(code)}"));`;
+}
+
+export function jsEvalDecode(code: string): string {
+  const wrapped = code.match(/unescape\(\s*["']([\s\S]*?)["']\s*\)/);
+  const payload = wrapped ? wrapped[1] : code;
+  return jsUnescapeCompat(payload);
+}
+
+export function obfuscateJs(code: string): string {
+  const codes = Array.from(code).map((c) => c.charCodeAt(0));
+  return `eval(String.fromCharCode(${codes.join(',')}))`;
+}
+
+function jsEscapeCompat(text: string): string {
+  return text.replace(/[^\w@*+\-./]/g, (c) => {
+    const code = c.charCodeAt(0);
+    return code < 256
+      ? '%' + code.toString(16).toUpperCase().padStart(2, '0')
+      : '%u' + code.toString(16).toUpperCase().padStart(4, '0');
+  });
+}
+
+function jsUnescapeCompat(text: string): string {
+  return text
+    .replace(/%u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/%([0-9a-fA-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+export function htmlToUbb(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n')
+    .replace(/<p[^>]*>/gi, '')
+    .replace(/<(b|strong)>([\s\S]*?)<\/\1>/gi, '[b]$2[/b]')
+    .replace(/<(i|em)>([\s\S]*?)<\/\1>/gi, '[i]$2[/i]')
+    .replace(/<u>([\s\S]*?)<\/u>/gi, '[u]$1[/u]')
+    .replace(/<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, '[url=$1]$2[/url]')
+    .replace(/<img\s+src="([^"]+)"[^>]*>/gi, '[img]$1[/img]')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+}
+
+export function ubbToHtml(ubb: string): string {
+  return ubb
+    .replace(/\[b\]([\s\S]*?)\[\/b\]/gi, '<b>$1</b>')
+    .replace(/\[i\]([\s\S]*?)\[\/i\]/gi, '<i>$1</i>')
+    .replace(/\[u\]([\s\S]*?)\[\/u\]/gi, '<u>$1</u>')
+    .replace(/\[url=([^\]]+)\]([\s\S]*?)\[\/url\]/gi, '<a href="$1">$2</a>')
+    .replace(/\[img\]([\s\S]*?)\[\/img\]/gi, '<img src="$1" />')
+    .replace(/\n/g, '<br />');
+}
+
+export function stripHtmlTags(html: string): string {
+  return html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, '').trim();
+}
+
+export function htmlToJsp(html: string): string {
+  return html
+    .split('\n')
+    .map((l) => `out.println("${l.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}");`)
+    .join('\n');
 }
 
 // HTML <-> JS

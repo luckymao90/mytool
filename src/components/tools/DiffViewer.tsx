@@ -57,7 +57,7 @@ export function DiffViewer() {
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-muted/30 border border-border font-mono text-xs sm:text-sm whitespace-pre-wrap break-all leading-relaxed min-h-[160px]">
+        <div className="p-4 rounded-xl bg-muted/30 border border-border font-mono text-xs sm:text-sm whitespace-pre-wrap break-words leading-relaxed min-h-[160px]">
           {diffs.map(([type, text], idx) => {
             if (type === -1) {
               return (

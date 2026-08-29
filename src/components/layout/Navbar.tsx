@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import { Wrench, Search, Sun, Moon, Star, Github, Sparkles, Laptop } from 'lucide-react';
 import { useAppStore } from '@/store/useStore';
-import { TOOLS_MAP } from '@/config/tools.config';
+import { TOOLS_MAP, VISIBLE_TOOLS } from '@/config/tools.config';
 
 export function Navbar() {
   const { theme, setTheme } = useTheme();
@@ -46,7 +46,7 @@ export function Navbar() {
           >
             <div className="flex items-center gap-2.5">
               <Search className="w-4 h-4 text-muted-foreground/70" />
-              <span>搜索 160+ 款工具 (拼音/英文/功能)...</span>
+              <span>搜索 {VISIBLE_TOOLS.length} 款工具 (拼音/英文/功能)...</span>
             </div>
             <kbd className="hidden sm:inline-flex h-5 items-center gap-1 rounded bg-background px-2 font-mono text-[11px] font-medium text-muted-foreground border border-border">
               <span>⌘</span>K
