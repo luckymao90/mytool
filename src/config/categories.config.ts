@@ -58,7 +58,7 @@ export const CATEGORIES: ToolCategory[] = [
     id: 'webmaster',
     name: '站长与 SEO 工具',
     enName: 'Webmaster & SEO',
-    description: '微信域名拦截检测、Favicon 多尺寸制作、.htaccess 转 Nginx、WHOIS、Meta 标签诊断',
+    description: 'Favicon 多尺寸制作、.htaccess 转 Nginx、WHOIS、Meta 标签诊断',
     icon: 'SearchCheck',
     color: 'text-rose-500',
     bgGradient: 'from-rose-500/10 to-rose-500/5',

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { TOOLS_CONFIG, TOOLS_MAP } from '@/config/tools.config';
+import { VISIBLE_TOOLS, TOOLS_MAP } from '@/config/tools.config';
 import { ToolLayout } from '@/components/shared/ToolLayout';
 
 // Dedicated Specialized Tool Components
@@ -16,7 +16,6 @@ import { UnitConverterMatrix } from '@/components/tools/UnitConverterMatrix';
 import { ReferenceTableView } from '@/components/tools/ReferenceTableView';
 import { NetworkDiagnosticTool } from '@/components/tools/NetworkDiagnosticTool';
 import { WhoisTool } from '@/components/tools/WhoisTool';
-import { WechatCheckTool } from '@/components/tools/WechatCheckTool';
 import { ArticleScraperTool } from '@/components/tools/ArticleScraperTool';
 import { RegexTester } from '@/components/tools/RegexTester';
 import { QrBarcodeGenerator } from '@/components/tools/QrBarcodeGenerator';
@@ -42,9 +41,9 @@ interface PageProps {
   params: Promise<{ tool: string }>;
 }
 
-// Generate static params for all 162+ tools at build time
+// Generate static params for visible tools at build time
 export async function generateStaticParams() {
-  return TOOLS_CONFIG.map((tool) => ({
+  return VISIBLE_TOOLS.map((tool) => ({
     tool: tool.id,
   }));
 }
@@ -53,7 +52,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { tool: toolId } = await params;
   const tool = TOOLS_MAP.get(toolId);
-  if (!tool) return {};
+  if (!tool || tool.hidden) return {};
 
   return {
     title: `${tool.name} - 在线工具 | DevTools`,
@@ -70,7 +69,7 @@ export default async function ToolPage({ params }: PageProps) {
   const { tool: toolId } = await params;
   const tool = TOOLS_MAP.get(toolId);
 
-  if (!tool) {
+  if (!tool || tool.hidden) {
     notFound();
   }
 
@@ -127,8 +126,6 @@ export default async function ToolPage({ params }: PageProps) {
         return <RandomGenerator />;
       case 'whois':
         return <WhoisTool />;
-      case 'checkweixin':
-        return <WechatCheckTool />;
       case 'caiji':
         return <ArticleScraperTool />;
     }
@@ -144,11 +141,7 @@ export default async function ToolPage({ params }: PageProps) {
         'ip',
         'websocket',
         'chameta',
-        'checkkeyword',
-        'gzip',
         'webstatus',
-        'checkurl',
-        'chaicp',
       ].includes(tool.id)
     ) {
       return <NetworkDiagnosticTool toolId={tool.id} />;

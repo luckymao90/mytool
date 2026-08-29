@@ -7,6 +7,8 @@ export interface ToolMetadata {
   description: string;
   keywords: string[];
   featured?: boolean;
+  /** Hidden tools stay in the catalog for later, but are removed from UI, sitemap, and routes. */
+  hidden?: boolean;
 }
 
 export const TOOLS_CONFIG: ToolMetadata[] = [
@@ -1232,7 +1234,8 @@ export const TOOLS_CONFIG: ToolMetadata[] = [
     "keywords": [
       "国内主要公共 DNS 汇总"
     ],
-    "featured": false
+    "featured": false,
+    "hidden": true
   },
   {
     "id": "alldns",
@@ -1328,7 +1331,8 @@ export const TOOLS_CONFIG: ToolMetadata[] = [
     "keywords": [
       "微信域名拦截封禁检测"
     ],
-    "featured": false
+    "featured": false,
+    "hidden": true
   },
   {
     "id": "htaccess2nginx",
@@ -1400,7 +1404,8 @@ export const TOOLS_CONFIG: ToolMetadata[] = [
     "keywords": [
       "网页自动定时刷新器"
     ],
-    "featured": false
+    "featured": false,
+    "hidden": true
   },
   {
     "id": "tiaoseban",
@@ -1424,7 +1429,8 @@ export const TOOLS_CONFIG: ToolMetadata[] = [
     "keywords": [
       "网站 Gzip 压缩检测"
     ],
-    "featured": false
+    "featured": false,
+    "hidden": true
   },
   {
     "id": "checkurl",
@@ -1436,7 +1442,8 @@ export const TOOLS_CONFIG: ToolMetadata[] = [
     "keywords": [
       "网站死链检测工具"
     ],
-    "featured": false
+    "featured": false,
+    "hidden": true
   },
   {
     "id": "whois",
@@ -1460,7 +1467,8 @@ export const TOOLS_CONFIG: ToolMetadata[] = [
     "keywords": [
       "网站 ICP 备案查询"
     ],
-    "featured": false
+    "featured": false,
+    "hidden": true
   },
   {
     "id": "chameta",
@@ -1484,7 +1492,8 @@ export const TOOLS_CONFIG: ToolMetadata[] = [
     "keywords": [
       "网页关键词密度分析"
     ],
-    "featured": false
+    "featured": false,
+    "hidden": true
   },
   {
     "id": "webstatus",
@@ -1760,7 +1769,8 @@ export const TOOLS_CONFIG: ToolMetadata[] = [
     "keywords": [
       "ASCII 码完整对照表"
     ],
-    "featured": false
+    "featured": false,
+    "hidden": true
   },
   {
     "id": "htmlescapechar",
@@ -1796,7 +1806,8 @@ export const TOOLS_CONFIG: ToolMetadata[] = [
     "keywords": [
       "矢量字体图标库速查"
     ],
-    "featured": false
+    "featured": false,
+    "hidden": true
   },
   {
     "id": "androidmanifest",
@@ -1928,7 +1939,8 @@ export const TOOLS_CONFIG: ToolMetadata[] = [
     "keywords": [
       "中国历史朝代纪年表"
     ],
-    "featured": false
+    "featured": false,
+    "hidden": true
   },
   {
     "id": "tesufuhao",
@@ -1952,10 +1964,13 @@ export const TOOLS_CONFIG: ToolMetadata[] = [
     "keywords": [
       "历史上的今天"
     ],
-    "featured": false
+    "featured": false,
+    "hidden": true
   }
 ];
 
 export const TOOLS_MAP = new Map<string, ToolMetadata>(
   TOOLS_CONFIG.map(tool => [tool.id, tool])
 );
+
+export const VISIBLE_TOOLS = TOOLS_CONFIG.filter((tool) => !tool.hidden);

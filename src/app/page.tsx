@@ -9,7 +9,7 @@ import {
   Flame, X, CornerDownLeft, Hash, Layers, Check
 } from 'lucide-react';
 import { CATEGORIES } from '@/config/categories.config';
-import { TOOLS_CONFIG, TOOLS_MAP, ToolMetadata } from '@/config/tools.config';
+import { VISIBLE_TOOLS, TOOLS_MAP, ToolMetadata } from '@/config/tools.config';
 import { useAppStore } from '@/store/useStore';
 
 const CATEGORY_ICON_MAP: Record<string, any> = {
@@ -43,7 +43,7 @@ export default function HomePage() {
 
   // Filter tools logic
   const filteredTools = useMemo(() => {
-    let list = TOOLS_CONFIG;
+    let list = VISIBLE_TOOLS;
 
     // 1. Category Filter
     if (selectedCategory === 'favorites') {
@@ -87,7 +87,7 @@ export default function HomePage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="即时查找 162+ 款工具 (拼音首字母/英文/中文/功能，例如: json, md5, diff)..."
+            placeholder={`即时查找 ${VISIBLE_TOOLS.length} 款工具 (拼音首字母/英文/中文/功能，例如: json, md5, diff)...`}
             className="w-full pl-10 pr-20 py-2.5 rounded-xl bg-muted/40 border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-all"
           />
           {searchQuery ? (
@@ -168,7 +168,7 @@ export default function HomePage() {
                 <Layers className="w-4 h-4" />
                 <span>全部工具库</span>
               </div>
-              <span className="text-[11px] font-mono opacity-80">{TOOLS_CONFIG.length}</span>
+              <span className="text-[11px] font-mono opacity-80">{VISIBLE_TOOLS.length}</span>
             </button>
 
             {/* Hot Tools */}
@@ -234,7 +234,7 @@ export default function HomePage() {
 
             {/* 8 Specific Categories */}
             {CATEGORIES.map((cat) => {
-              const count = TOOLS_CONFIG.filter((t) => t.category === cat.id).length;
+              const count = VISIBLE_TOOLS.filter((t) => t.category === cat.id).length;
               const Icon = CATEGORY_ICON_MAP[cat.id] || Wrench;
               const isSelected = selectedCategory === cat.id;
               return (
@@ -277,7 +277,7 @@ export default function HomePage() {
                 All
               </button>
               {alphabet.map((letter) => {
-                const hasTools = TOOLS_CONFIG.some((t) => t.id.toUpperCase().startsWith(letter));
+                const hasTools = VISIBLE_TOOLS.some((t) => t.id.toUpperCase().startsWith(letter));
                 if (!hasTools) return null;
                 return (
                   <button
@@ -329,7 +329,7 @@ export default function HomePage() {
                 }}
                 className="text-xs text-primary hover:underline font-medium"
               >
-                查看全部 162+ 款
+                查看全部 {VISIBLE_TOOLS.length} 款
               </button>
             )}
           </div>

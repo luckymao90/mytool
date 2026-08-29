@@ -94,7 +94,7 @@ export function Navbar() {
                   <div className="flex flex-col gap-1 max-h-60 overflow-y-auto">
                     {favorites.map((id) => {
                       const tool = TOOLS_MAP.get(id);
-                      if (!tool) return null;
+                      if (!tool || tool.hidden) return null;
                       return (
                         <Link
                           key={id}

@@ -4,7 +4,7 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, X, Star, ArrowRight, CornerDownLeft, Sparkles } from 'lucide-react';
 import { useAppStore } from '@/store/useStore';
-import { TOOLS_CONFIG, ToolMetadata } from '@/config/tools.config';
+import { VISIBLE_TOOLS, ToolMetadata } from '@/config/tools.config';
 import { CATEGORIES } from '@/config/categories.config';
 
 export function CommandPalette() {
@@ -42,7 +42,7 @@ export function CommandPalette() {
 
   // Filter tools
   const filteredTools = useMemo(() => {
-    let list = TOOLS_CONFIG;
+    let list = VISIBLE_TOOLS;
     if (selectedCategory !== 'all') {
       list = list.filter((t) => t.category === selectedCategory);
     }
@@ -132,7 +132,7 @@ export function CommandPalette() {
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted'
             }`}
           >
-            全部 (162)
+            全部 ({VISIBLE_TOOLS.length})
           </button>
           {CATEGORIES.map((cat) => (
             <button
